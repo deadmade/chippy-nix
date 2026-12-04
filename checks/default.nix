@@ -75,6 +75,21 @@ in
     touch $out
   '';
 
+  # A global-scope `return` in a file found through CHIP_LIB_PATH ends the whole
+  # program with that value. Guards the halt branch patch 0002 has to keep.
+  chippy-load-halt = pkgs.runCommand "chippy-load-halt" { } ''
+    export HOME="$TMPDIR"
+    mkdir lib
+    echo 'return 3;' > lib/halt.chh
+    echo 'load("halt.chh"); load("libprint.chh"); Println("not reached");' > main.chp
+    status=0
+    CHIP_LIB_PATH="$PWD/lib" ${lib.getExe packages.chippy} main.chp > out.txt || status=$?
+    cat out.txt
+    test "$status" = 3
+    if grep -F "not reached" out.txt; then exit 1; fi
+    touch $out
+  '';
+
   chippy-legacy-aliases =
     passIf "chippy-legacy-aliases" "compatibility aliases must resolve to the renamed packages"
       (

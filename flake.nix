@@ -7,7 +7,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     chippy-src = {
-      url = "git+https://codeberg.org/ideumi/chippy?ref=refs/tags/V-1.1.5";
+      url = "git+https://codeberg.org/ideumi/chippy?ref=refs/tags/V-1.1.7";
       flake = false;
     };
     boxflinger = {
