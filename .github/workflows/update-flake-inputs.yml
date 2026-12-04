@@ -56,7 +56,7 @@ jobs:
 
       - name: Install Nix
         if: steps.check.outputs.should_update == 'true'
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
 
       - name: Update version
         id: update
