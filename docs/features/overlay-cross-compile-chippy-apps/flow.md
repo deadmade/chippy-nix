@@ -1,7 +1,7 @@
 ---
 flow: fix
-phase: finish
-now: "Waiting for you: pick how the branch ends."
+phase: done
+now: "Done: kept on master. Push it yourself."
 ---
 
 # Overlay cross-compile of Chippy apps: flow
