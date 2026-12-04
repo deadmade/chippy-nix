@@ -1,48 +1,48 @@
-# chippy-nix {#chippy-nix}
+# chippy-nix
 
-Nix flake packaging for [Chippy](https://codeberg.org/ideumi/chippy), the `chippy` interpreter, its standard library assets, and related tooling.
+Nix flake packaging for [Chippy](https://codeberg.org/ideumi/chippy), the `chippy` interpreter, its standard library, and related tooling.
 
-## Packages {#chippy-nix-packages}
+## Packages
 
-This flake exports these package attributes on supported Linux systems:
+On `x86_64-linux` and `aarch64-linux`:
 
-- `chippy` - the `chippy` interpreter plus standard library and documentation files
-- `chippy-boxflinger` - the Boxflinger terminal UI library packaged for `CHIP_LIB_PATH`
-- `chippy-nvim` - Vim/Neovim runtime files for Chippy syntax highlighting
-- `depthfinder` - the `dfn` terminal file manager
-- `dfn-mounter` - the `dfn-mounter` Boxflinger-based TUI disk mounter
-- `default` - alias for `chippy`
+| Package             | Contents                                                       |
+| ------------------- | -------------------------------------------------------------- |
+| `chippy` (default)  | The `chippy` interpreter with its standard library and docs    |
+| `chippy-boxflinger` | The Boxflinger terminal UI library (`lib/chippy/libboxflinger.chh`) |
+| `chippy-nvim`       | Vim/Neovim syntax highlighting (`syntax/`, `ftdetect/`)        |
+| `depthfinder`       | The `dfn` terminal file manager                                |
+| `dfn-mounter`       | The `dfn-mounter` TUI disk mounter                             |
 
-Compatibility aliases for the pre-rename attribute names are still exported:
-`chiplang`, `chiplang-nvim`, `chiplang-boxflinger`, and `boxflinger`.
+The pre-rename names `chiplang`, `chiplang-nvim`, `chiplang-boxflinger` and
+`boxflinger` still work as aliases.
 
-## Quick Start {#chippy-nix-quick-start}
+## Library search path
 
-Run the interpreter without installing it:
+`chippy` searches for libraries passed to `load()` and `chippy combine` in:
+
+1. the current directory (or the path as given),
+2. each directory in `CHIP_LIB_PATH` (colon-separated),
+3. its own standard library,
+4. for `chippy combine` only, the `Paths` listed in the project's `combine.chp`.
+
+So the standard library always works, and additional libraries such as
+Boxflinger only need to be added to `CHIP_LIB_PATH`:
 
 ```bash
-nix run github:deadmade/chippy-nix
-nix run github:deadmade/chippy-nix -- --version
+export CHIP_LIB_PATH=$(nix build --no-link --print-out-paths github:deadmade/chippy-nix#chippy-boxflinger)/lib/chippy
 ```
 
-Open a development shell with Chippy and Go tooling:
+`chippy doc <topic>` reads the documentation shipped with the package.
+
+## Quick start
 
 ```bash
-nix develop github:deadmade/chippy-nix
+nix run github:deadmade/chippy-nix -- script.chp
+nix run github:deadmade/chippy-nix#depthfinder
 ```
 
-The dev shell provides `chippy`, `dfn`, and Go tooling, and sets:
-
-- `CHIP_LIB_PATH` to the packaged Chippy standard library plus Boxflinger
-- `CHIP_DOC_DIR` to the packaged Chippy documentation directory
-
-The package and development shell select Go from Chippy's pinned `go.mod`.
-When the default Go in nixpkgs is too old, they use the versioned toolchain
-for the required Go release. Automated updates retry with refreshed nixpkgs
-if needed; if that still lacks a sufficiently recent toolchain, the update fails
-with the required version rather than accepting a broken build.
-
-## Use in Your Flake {#chippy-nix-use-in-your-flake}
+## Use in your flake
 
 ```nix
 {
@@ -51,86 +51,86 @@ with the required version rather than accepting a broken build.
     chippy-nix.url = "github:deadmade/chippy-nix";
   };
 
-  outputs = { nixpkgs, chippy-nix, ... }: {
-    devShells.x86_64-linux.default =
-      let
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      in
-      pkgs.mkShell {
-        buildInputs = [
-          chippy-nix.packages.x86_64-linux.chippy
-          chippy-nix.packages.x86_64-linux.chippy-boxflinger
-        ];
+  outputs = { nixpkgs, chippy-nix, ... }:
+    let
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      chippy = chippy-nix.packages.x86_64-linux;
+    in
+    {
+      devShells.x86_64-linux.default = pkgs.mkShell {
+        packages = [ chippy.chippy ];
+        CHIP_LIB_PATH = "${chippy.chippy-boxflinger}/lib/chippy";
       };
-  };
+    };
 }
 ```
 
-## NixOS Module {#chippy-nix-nixos-module}
+`overlays.default` adds the same packages to your nixpkgs instead, built with
+your nixpkgs. Chippy requires a recent Go: if your nixpkgs lacks the version
+Chippy's `go.mod` asks for, evaluation fails with the required version.
 
-Import the module directly from the flake. It defaults to this flake's packaged outputs and does not require the overlay.
+## NixOS module
 
 ```nix
 {
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    chippy-nix.url = "github:deadmade/chippy-nix";
-  };
+  imports = [ chippy-nix.nixosModules.default ];
 
-  outputs = { nixpkgs, chippy-nix, ... }: {
-    nixosConfigurations.host = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      modules = [
-        chippy-nix.nixosModules.default
-        {
-          programs.chippy.enable = true;
-          programs.chippy.boxflinger.enable = true;
-        }
-      ];
-    };
+  programs.chippy = {
+    enable = true;
+    boxflinger.enable = true;
   };
 }
 ```
 
-When enabled, the module:
+| Option                                | Default             | Effect                                                         |
+| ------------------------------------- | ------------------- | -------------------------------------------------------------- |
+| `programs.chippy.enable`              | `false`             | Install `chippy` and set `CHIP_LIB_PATH`                       |
+| `programs.chippy.package`             | this flake's chippy | Interpreter to install                                         |
+| `programs.chippy.extraLibraryPath`    | `null`              | Extra directory appended to `CHIP_LIB_PATH`                    |
+| `programs.chippy.boxflinger.enable`   | `false`             | Add Boxflinger to `CHIP_LIB_PATH` (needs `enable`)             |
+| `programs.chippy.boxflinger.package`  | this flake's        | Boxflinger package to use                                      |
+| `programs.chippy.dfn-mounter.enable`  | `false`             | Install `dfn-mounter` (works without `enable`)                 |
+| `programs.chippy.dfn-mounter.package` | this flake's        | dfn-mounter package to install                                 |
 
-- installs the selected `chippy` package into `environment.systemPackages`
-- sets `CHIP_LIB_PATH` to the Chippy library path and, optionally, the Boxflinger library path
-- sets `CHIP_DOC_DIR` to the selected Chippy package documentation path
+`dfn-mounter` needs the udisks2 daemon: set `services.udisks2.enable = true;`.
+The module warns if it is missing.
 
-The former `programs.chiplang.*` options still work; they are renamed aliases and
-emit a deprecation warning pointing at `programs.chippy.*`.
+The former `programs.chiplang.*` options still work and emit a deprecation
+warning pointing at `programs.chippy.*`.
 
-## Overlay {#chippy-nix-overlay}
+## Editor support
 
-The overlay exports:
+Add `chippy-nvim` as a plugin in your Vim or Neovim configuration.
 
-- `chippy`
-- `chippy-boxflinger`
-- `chippy-nvim`
-- `depthfinder`
-- `dfn-mounter`
-- `chiplang`, `chiplang-nvim`, `chiplang-boxflinger`, `boxflinger` (compatibility aliases)
+## Development
 
-## Editor Support {#chippy-nix-editor-support}
+```bash
+nix develop        # chippy, Go, gopls, dfn, dfn-mounter, treefmt; Boxflinger on CHIP_LIB_PATH
+nix fmt            # format all Nix files
+nix flake check    # build every package and run all checks
+```
 
-`chippy-nvim` contains the Vim runtime files at:
+CI runs `nix fmt -- --ci` and `nix flake check` on pushes to `master` and on every pull request.
 
-- `syntax/chippy.vim`
-- `ftdetect/chippy.vim`
+Layout:
 
-Use it from your preferred Vim or Neovim Nix configuration by adding the package as a plugin or runtime path entry.
+- `pkgs/default.nix` — the overlay that defines every package
+- `pkgs/go-toolchain.nix` — picks a Go toolchain that satisfies Chippy's `go.mod`
+- `patches/` — patches that make Chippy search `CHIP_LIB_PATH`
+- `module.nix` — the NixOS module
+- `checks/` — `nix flake check` tests
 
-## Validation {#chippy-nix-validation}
+### Updating upstream versions
 
-`nix flake check` evaluates all exported outputs and runs explicit smoke checks for:
+Each upstream project is pinned by the release tag in its `flake.nix` input URL.
+That tag is the only place a version is written: package versions are read from
+`flake.lock`. To bump one by hand, change the tag and run
+`nix flake update <input>`.
 
-- Go toolchain selection and minimum version enforcement
-- `chippy` interpreter execution
-- `chippy-boxflinger` library installation
-- `chippy-nvim` runtime file layout
-- compatibility aliases resolving to the renamed packages
-- `depthfinder` binary layout
-- `dfn-mounter` binary layout
-- `nixosModules.default` environment variable wiring
-- `programs.chiplang.*` renamed options matching `programs.chippy.*`
+A nightly workflow (`.github/workflows/update-flake-inputs.yml`) does this
+automatically and opens an issue when a bump fails. The usual causes:
+
+- **A patch no longer applies.** Regenerate it against a checkout of the new tag.
+- **`vendorHash` changed.** Set it to the hash Nix reports in `pkgs/default.nix`.
+- **Go is too old.** The workflow already retries with a refreshed nixpkgs; if
+  that still fails, wait for nixpkgs to ship the required Go.

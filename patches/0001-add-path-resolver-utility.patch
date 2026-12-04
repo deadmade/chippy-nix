@@ -1,3 +1,10 @@
+Add a library path resolver that searches CHIP_LIB_PATH.
+
+Upstream resolves load() and combine dependencies only relative to the
+current directory (and combine's own Paths list). On Nix the standard
+library lives in the store, so look it up in the colon-separated
+CHIP_LIB_PATH as well.
+
 diff --git a/internal/utils/pathresolver.go b/internal/utils/pathresolver.go
 new file mode 100644
 index 0000000..1e09420
@@ -6,7 +13,7 @@ index 0000000..1e09420
 @@ -0,0 +1,78 @@
 +/*
 + *
-+ * RR2 - internal/utils/pathresolver.go
++ * Chippy - internal/utils/pathresolver.go
 + *
 + */
 +

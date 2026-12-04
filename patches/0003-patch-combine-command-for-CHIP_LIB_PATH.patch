@@ -1,3 +1,5 @@
+Make `chippy combine` search CHIP_LIB_PATH before its configured Paths.
+
 diff --git a/cmd/chippy/combine.go b/cmd/chippy/combine.go
 index 136db8d..61b8901 100644
 --- a/cmd/chippy/combine.go

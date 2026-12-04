@@ -1,10 +1,15 @@
 { lib }:
 
 let
-  select = pkgs: goMod: import ../pkgs/go-toolchain.nix {
-    pkgs = { inherit lib; } // pkgs;
-    inherit goMod;
-  };
+  select =
+    pkgs: goMod:
+    import ../pkgs/go-toolchain.nix {
+      pkgs = {
+        inherit lib;
+      }
+      // pkgs;
+      inherit goMod;
+    };
   toolchains = {
     go.version = "1.26.10";
     go_1_27.version = "1.27.3";

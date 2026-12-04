@@ -1,100 +1,110 @@
-{ pkgs, packages, module }:
+{
+  pkgs,
+  packages,
+  module,
+}:
 
 let
   lib = pkgs.lib;
 
+  # A check for a fact that is known at evaluation time: evaluation fails with
+  # `message` when `cond` is false.
+  passIf =
+    name: message: cond:
+    assert lib.assertMsg cond "${name}: ${message}";
+    pkgs.runCommand name { } "touch $out";
+
   evalModule =
     settings:
-    import "${pkgs.path}/nixos/lib/eval-config.nix" {
+    (import "${pkgs.path}/nixos/lib/eval-config.nix" {
       system = pkgs.stdenv.hostPlatform.system;
       modules = [
         module
-        (settings // { system.stateVersion = "26.05"; })
+        settings
+        { system.stateVersion = lib.trivial.release; }
       ];
-    };
+    }).config;
 
-  moduleEval = evalModule {
-    programs.chippy.enable = true;
-    programs.chippy.boxflinger.enable = true;
+  config = evalModule {
+    programs.chippy = {
+      enable = true;
+      boxflinger.enable = true;
+      dfn-mounter.enable = true;
+      extraLibraryPath = "/etc/chippy/lib";
+    };
   };
 
   # The pre-rename option paths must keep producing the same wiring.
-  legacyModuleEval = evalModule {
-    programs.chiplang.enable = true;
-    programs.chiplang.boxflinger.enable = true;
+  legacyConfig = evalModule {
+    programs.chiplang = {
+      enable = true;
+      boxflinger.enable = true;
+      dfn-mounter.enable = true;
+      extraLibraryPath = "/etc/chippy/lib";
+    };
   };
 
-  expectedLibPath = "${packages.chippy}/lib/chippy:${packages.chippy-boxflinger}/lib/chippy";
-  expectedDocPath = "${packages.chippy}/share/doc/chippy";
-  systemPackagePaths = builtins.toJSON (map (pkg: pkg.outPath) moduleEval.config.environment.systemPackages);
-  sessionVariables = builtins.toJSON moduleEval.config.environment.sessionVariables;
-  legacySessionVariables = builtins.toJSON legacyModuleEval.config.environment.sessionVariables;
+  # dfn-mounter brings its own interpreter, so it works without programs.chippy.enable.
+  dfnMounterOnlyConfig = evalModule { programs.chippy.dfn-mounter.enable = true; };
+
+  installs =
+    config: pkg: builtins.elem pkg.outPath (map (p: p.outPath) config.environment.systemPackages);
 in
 {
-  go-toolchain =
-    assert import ../tests/go-toolchain.nix { inherit lib; };
-    pkgs.runCommand "chippy-go-toolchain" {} ''
-      touch "$out"
-    '';
+  go-toolchain = passIf "go-toolchain" "Go toolchain selection is wrong" (
+    import ./go-toolchain.nix { inherit lib; }
+  );
 
-  chippy-smoke = pkgs.runCommand "chippy-smoke" {
-    nativeBuildInputs = [ packages.chippy ];
-  } ''
+  # Runs without CHIP_LIB_PATH, so it also checks that chippy finds its own
+  # standard library, and that `chippy doc` finds the packaged docs.
+  chippy-smoke = pkgs.runCommand "chippy-smoke" { } ''
     export HOME="$TMPDIR"
-    export CHIP_LIB_PATH="${packages.chippy}/lib/chippy"
-    export CHIP_DOC_DIR="${packages.chippy}/share/doc/chippy"
+    ${lib.getExe packages.chippy} ${./smoke.chp} | grep -F "Chippy Nix Package Test"
 
-    ${packages.chippy}/bin/chippy ${../tests/chippy/main.chp} > output.txt
+    ${lib.getExe packages.chippy} doc load > doc.txt
+    test -s doc.txt
+    if grep -F "No document available" doc.txt; then exit 1; fi
 
-    grep -F "Chippy Nix Package Test" output.txt
-    grep -F "=========================" output.txt
-    touch "$out"
+    touch $out
   '';
 
-  chippy-nvim-layout = pkgs.runCommand "chippy-nvim-layout" {} ''
-    test -f "${packages.chippy-nvim}/syntax/chippy.vim"
-    test -f "${packages.chippy-nvim}/ftdetect/chippy.vim"
-    touch "$out"
+  chippy-boxflinger-load = pkgs.runCommand "chippy-boxflinger-load" { } ''
+    export HOME="$TMPDIR"
+    export CHIP_LIB_PATH="${packages.chippy-boxflinger}/lib/chippy"
+    ${lib.getExe packages.chippy} ${./boxflinger.chp} | grep -F "Boxflinger loaded"
+    touch $out
   '';
 
-  chippy-boxflinger-layout = pkgs.runCommand "chippy-boxflinger-layout" {} ''
-    test -f "${packages.chippy-boxflinger}/lib/chippy/libboxflinger.chh"
-    touch "$out"
-  '';
+  chippy-legacy-aliases =
+    passIf "chippy-legacy-aliases" "compatibility aliases must resolve to the renamed packages"
+      (
+        packages.chiplang.outPath == packages.chippy.outPath
+        && packages.chiplang-nvim.outPath == packages.chippy-nvim.outPath
+        && packages.chiplang-boxflinger.outPath == packages.chippy-boxflinger.outPath
+        && packages.boxflinger.outPath == packages.chippy-boxflinger.outPath
+      );
 
-  # The compatibility aliases must resolve to the renamed packages.
-  chippy-legacy-aliases = pkgs.runCommand "chippy-legacy-aliases" {} ''
-    test "${packages.chiplang}" = "${packages.chippy}"
-    test "${packages.chiplang-nvim}" = "${packages.chippy-nvim}"
-    test "${packages.chiplang-boxflinger}" = "${packages.chippy-boxflinger}"
-    test "${packages.boxflinger}" = "${packages.chippy-boxflinger}"
-    touch "$out"
-  '';
+  nixos-module =
+    passIf "nixos-module" "programs.chippy does not produce the expected system configuration"
+      (
+        installs config packages.chippy
+        && installs config packages.dfn-mounter
+        &&
+          config.environment.sessionVariables.CHIP_LIB_PATH
+          == "${packages.chippy}/lib/chippy:${packages.chippy-boxflinger}/lib/chippy:/etc/chippy/lib"
+        && lib.any (lib.hasInfix "services.udisks2.enable is not set") config.warnings
+        && installs dfnMounterOnlyConfig packages.dfn-mounter
+        && !(installs dfnMounterOnlyConfig packages.chippy)
+      );
 
-  depthfinder-layout = pkgs.runCommand "depthfinder-layout" {} ''
-    test -f "${packages.depthfinder}/bin/dfn"
-    touch "$out"
-  '';
+  nixos-module-renamed-options =
+    passIf "nixos-module-renamed-options" "programs.chiplang.* must match programs.chippy.*"
+      (
+        legacyConfig.environment.sessionVariables == config.environment.sessionVariables
+        && installs legacyConfig packages.dfn-mounter
+      );
 
-  dfn-mounter-layout = pkgs.runCommand "dfn-mounter-layout" {} ''
-    test -f "${packages.dfn-mounter}/bin/dfn-mounter"
-    test -f "${packages.dfn-mounter}/libexec/dfn-mounter/dfn-mounter.chp"
-    touch "$out"
-  '';
-
-  nixos-module-eval = pkgs.runCommand "nixos-module-eval" {
-    inherit systemPackagePaths sessionVariables;
-  } ''
-    printf '%s' "$systemPackagePaths" | grep -F '"${packages.chippy}"'
-    printf '%s' "$sessionVariables" | grep -F '"CHIP_DOC_DIR":"${expectedDocPath}"'
-    printf '%s' "$sessionVariables" | grep -F '"CHIP_LIB_PATH":"${expectedLibPath}"'
-    touch "$out"
-  '';
-
-  nixos-module-renamed-options = pkgs.runCommand "nixos-module-renamed-options" {
-    inherit sessionVariables legacySessionVariables;
-  } ''
-    test "$legacySessionVariables" = "$sessionVariables"
-    touch "$out"
-  '';
+  # Build the remaining packages; the checks above already build chippy and
+  # chippy-boxflinger.
+  inherit (packages) chippy-nvim depthfinder dfn-mounter;
 }

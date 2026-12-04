@@ -1,0 +1,8 @@
+#!/usr/bin/env chippy
+#
+# Boxflinger must load from CHIP_LIB_PATH next to the standard library.
+
+load("libboxflinger.chh");
+load("libprint.chh");
+
+Println("Boxflinger loaded");

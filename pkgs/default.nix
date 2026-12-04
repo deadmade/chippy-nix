@@ -1,72 +1,131 @@
-{ pkgs, chippySrc, boxflingerSrc, depthfinderSrc, dfnMounterSrc, versions }:
+# The overlay that defines every package in this flake. Packages refer to each
+# other through `final`, so overriding e.g. `chippy` in a later overlay also
+# reaches everything built with it.
+inputs: final: prev:
 
 let
-  lib = pkgs.lib;
-  go = import ./go-toolchain.nix {
-    pkgs = pkgs.buildPackages;
-    goMod = builtins.readFile (chippySrc + "/go.mod");
-  };
-in
-rec {
-  chippy = (pkgs.buildGoModule.override { inherit go; }) {
-    pname = "chippy";
-    version = versions.chippy;
+  lib = final.lib;
 
-    src = chippySrc;
+  # Versions come from the release tag each input is locked to (`V-1.2.3` -> `1.2.3`).
+  # An input pinned to a branch or commit instead gets `0-unstable-<rev>`.
+  lock = lib.importJSON ../flake.lock;
+  versionOf =
+    input:
+    let
+      node = lock.nodes.${input};
+      tagVersion = builtins.match "refs/tags/[Vv]?-?(.+)" (node.original.ref or "");
+    in
+    if tagVersion != null then
+      builtins.head tagVersion
+    else
+      "0-unstable-${builtins.substring 0 7 node.locked.rev}";
 
-    patches = [
-      ../patches/0001-add-path-resolver-utility.patch
-      ../patches/0002-patch-load-function-for-CHIP_LIB_PATH.patch
-      ../patches/0003-patch-combine-command-for-CHIP_LIB_PATH.patch
-    ];
-
-    vendorHash = "sha256-ahScY7vHz6ArYu6tPybQBw8i53mRfaKzJpvMxNFm2DE=";
-    proxyVendor = true;
-
-    excludedPackages = [
-      "thirdparty/uax29/internal/gen"
-      "thirdparty/runewidth/script"
-    ];
-
-    subPackages = [ "cmd/chippy" ];
-
-    postInstall = ''
-      mkdir -p $out/lib/chippy
-      cp -r $src/lib/*.chh $out/lib/chippy/
-
-      mkdir -p $out/share/doc/chippy
-      cp -r doc/*.chpdoc $out/share/doc/chippy/
-    '';
-
-    meta = {
-      description = "Chippy (Chipmunk language) interpreter with standard library and docs";
-      longDescription = ''
-        Chippy is an interpreted scripting/programming language written in Go.
-        It focuses on a small, modular, understandable runtime for scripting and
-        tooling that would be awkward to build and maintain in shell.
+  # Builds a Chippy program with `chippy combine` and wraps the combined script
+  # so it runs as `bin/<meta.mainProgram>`.
+  mkChippyApp =
+    {
+      pname,
+      version,
+      src,
+      meta,
+      postPatch ? "",
+    }:
+    let
+      program = meta.mainProgram;
+      script = "$out/libexec/${pname}/${program}.chp";
+    in
+    final.stdenv.mkDerivation {
+      inherit
+        pname
+        version
+        src
+        meta
+        postPatch
+        ;
+      nativeBuildInputs = [
+        final.chippy
+        final.makeWrapper
+      ];
+      buildPhase = ''
+        runHook preBuild
+        mkdir -p out
+        chippy combine
+        runHook postBuild
       '';
-      homepage = "https://codeberg.org/ideumi/chippy";
-      license = lib.licenses.bsd2;
-      mainProgram = "chippy";
-      platforms = lib.platforms.linux;
+      installPhase = ''
+        runHook preInstall
+        install -Dm644 out/${program} ${script}
+        makeWrapper ${lib.getExe final.chippy} $out/bin/${program} --add-flags ${script}
+        runHook postInstall
+      '';
     };
-  };
+in
+{
+  chippy =
+    let
+      src = inputs.chippy-src;
+      go = import ./go-toolchain.nix {
+        pkgs = final.buildPackages;
+        goMod = builtins.readFile (src + "/go.mod");
+      };
+    in
+    (final.buildGoModule.override { inherit go; }) {
+      pname = "chippy";
+      version = versionOf "chippy-src";
+      inherit src;
 
-  chippy-nvim = pkgs.vimUtils.buildVimPlugin {
+      # Make load() and `chippy combine` search CHIP_LIB_PATH. Upstream only
+      # looks relative to the current directory.
+      patches = [
+        ../patches/0001-add-path-resolver-utility.patch
+        ../patches/0002-patch-load-function-for-CHIP_LIB_PATH.patch
+        ../patches/0003-patch-combine-command-for-CHIP_LIB_PATH.patch
+      ];
+
+      # `chippy doc` reads from a hard-coded /usr/share/doc/chippy. Point it at
+      # this package instead.
+      postPatch = ''
+        substituteInPlace internal/constants/doc.go \
+          --replace-fail '"/usr/share/doc/chippy"' "\"$out/share/doc/chippy\""
+      '';
+
+      vendorHash = "sha256-ahScY7vHz6ArYu6tPybQBw8i53mRfaKzJpvMxNFm2DE=";
+      proxyVendor = true;
+      excludedPackages = [
+        "thirdparty/uax29/internal/gen"
+        "thirdparty/runewidth/script"
+      ];
+      subPackages = [ "cmd/chippy" ];
+
+      nativeBuildInputs = [ final.makeBinaryWrapper ];
+
+      # Install the standard library and docs. The wrapper puts the standard
+      # library at the end of CHIP_LIB_PATH, so user paths still win.
+      postInstall = ''
+        install -Dm644 -t $out/lib/chippy lib/*.chh
+        install -Dm644 -t $out/share/doc/chippy doc/*.chpdoc
+        wrapProgram $out/bin/chippy --suffix CHIP_LIB_PATH : $out/lib/chippy
+      '';
+
+      meta = {
+        description = "Chippy (Chipmunk language) interpreter with standard library and docs";
+        longDescription = ''
+          Chippy is an interpreted scripting/programming language written in Go.
+          It focuses on a small, modular, understandable runtime for scripting and
+          tooling that would be awkward to build and maintain in shell.
+        '';
+        homepage = "https://codeberg.org/ideumi/chippy";
+        license = lib.licenses.bsd2;
+        mainProgram = "chippy";
+        platforms = lib.platforms.linux;
+      };
+    };
+
+  chippy-nvim = final.vimUtils.buildVimPlugin {
     pname = "chippy-nvim";
-    version = versions.chippy;
-    src = chippySrc;
-
-    postInstall = ''
-      mkdir -p $out/syntax $out/ftdetect
-      cp $src/ide/vim/syntax/chippy.vim $out/syntax/
-      cp $src/ide/vim/ftdetect/chippy.vim $out/ftdetect/
-
-      find $out -mindepth 1 -maxdepth 1 \
-        ! -name 'syntax' \
-        ! -name 'ftdetect' \
-        -exec rm -rf {} +
-    '';
+    version = versionOf "chippy-src";
+    # Already laid out as a Vim runtime directory (syntax/, ftdetect/).
+    src = "${inputs.chippy-src}/ide/vim";
 
     meta = {
       description = "Vim and Neovim syntax highlighting for Chippy";
@@ -76,25 +135,24 @@ rec {
     };
   };
 
-  chippy-boxflinger = pkgs.stdenv.mkDerivation {
+  chippy-boxflinger = final.stdenv.mkDerivation {
     pname = "chippy-boxflinger";
-    version = versions.boxflinger;
+    version = versionOf "boxflinger";
+    src = inputs.boxflinger;
 
-    src = boxflingerSrc;
-
-    nativeBuildInputs = [ chippy ];
+    nativeBuildInputs = [ final.chippy ];
 
     buildPhase = ''
-      export CHIP_LIB_PATH="${chippy}/lib/chippy"
-      export CHIP_DOC_DIR="${chippy}/share/doc/chippy"
-
+      runHook preBuild
       mkdir -p out
       chippy combine
+      runHook postBuild
     '';
 
     installPhase = ''
-      mkdir -p $out/lib/chippy
-      cp out/libboxflinger.chh $out/lib/chippy/
+      runHook preInstall
+      install -Dm644 -t $out/lib/chippy out/libboxflinger.chh
+      runHook postInstall
     '';
 
     meta = {
@@ -110,28 +168,10 @@ rec {
     };
   };
 
-  depthfinder = pkgs.stdenv.mkDerivation {
+  depthfinder = mkChippyApp {
     pname = "depthfinder";
-    version = versions.depthfinder;
-
-    src = depthfinderSrc;
-
-    nativeBuildInputs = [ chippy pkgs.makeWrapper ];
-
-    buildPhase = ''
-      export CHIP_LIB_PATH="${chippy}/lib/chippy"
-      export CHIP_DOC_DIR="${chippy}/share/doc/chippy"
-
-      mkdir -p out
-      chippy combine
-    '';
-
-    installPhase = ''
-      mkdir -p $out/bin $out/libexec/depthfinder
-      cp out/dfn $out/libexec/depthfinder/dfn.chp
-      makeWrapper ${chippy}/bin/chippy $out/bin/dfn \
-        --add-flags "$out/libexec/depthfinder/dfn.chp"
-    '';
+    version = versionOf "depthfinder-src";
+    src = inputs.depthfinder-src;
 
     meta = {
       description = "Terminal-based file manager written in Chippy";
@@ -148,37 +188,19 @@ rec {
     };
   };
 
-  dfn-mounter = pkgs.stdenv.mkDerivation {
+  dfn-mounter = mkChippyApp {
     pname = "dfn-mounter";
-    version = versions.dfn-mounter;
+    version = versionOf "dfn-mounter-src";
+    src = inputs.dfn-mounter-src;
 
-    src = dfnMounterSrc;
-
-    nativeBuildInputs = [ chippy pkgs.makeWrapper ];
-
-    # dfn-mounter shells out to lsblk and udisksctl via hardcoded /usr/bin paths.
-    # Point them at the Nix store so it works outside of FHS distros. (udisksctl
-    # still needs the udisks2 D-Bus daemon running on the host, e.g. via
-    # services.udisks2.enable = true.)
+    # dfn-mounter calls lsblk and udisksctl through hard-coded /usr/bin paths.
+    # Point them at the Nix store so it works outside FHS distros. udisksctl
+    # still needs the udisks2 D-Bus daemon on the host
+    # (services.udisks2.enable = true).
     postPatch = ''
       substituteInPlace src/constants.chh \
-        --replace-fail '/usr/bin/lsblk' '${lib.getExe' pkgs.util-linux "lsblk"}' \
-        --replace-fail '/usr/bin/udisksctl' '${lib.getExe' pkgs.udisks2 "udisksctl"}'
-    '';
-
-    buildPhase = ''
-      export CHIP_LIB_PATH="${chippy}/lib/chippy"
-      export CHIP_DOC_DIR="${chippy}/share/doc/chippy"
-
-      mkdir -p out
-      chippy combine
-    '';
-
-    installPhase = ''
-      mkdir -p $out/bin $out/libexec/dfn-mounter
-      cp out/dfn-mounter $out/libexec/dfn-mounter/dfn-mounter.chp
-      makeWrapper ${chippy}/bin/chippy $out/bin/dfn-mounter \
-        --add-flags "$out/libexec/dfn-mounter/dfn-mounter.chp"
+        --replace-fail '/usr/bin/lsblk' '${lib.getExe' final.util-linux "lsblk"}' \
+        --replace-fail '/usr/bin/udisksctl' '${lib.getExe' final.udisks2 "udisksctl"}'
     '';
 
     meta = {
@@ -197,10 +219,8 @@ rec {
   };
 
   # Compatibility aliases for the pre-rename attribute names.
-  chiplang = chippy;
-  chiplang-nvim = chippy-nvim;
-  chiplang-boxflinger = chippy-boxflinger;
-  boxflinger = chippy-boxflinger;
-
-  default = chippy;
+  chiplang = final.chippy;
+  chiplang-nvim = final.chippy-nvim;
+  chiplang-boxflinger = final.chippy-boxflinger;
+  boxflinger = final.chippy-boxflinger;
 }

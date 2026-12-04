@@ -1,29 +1,5 @@
-# Nix build outputs
 result
 result-*
 
-# Editor files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
-
-# Nix-specific
+# direnv (.envrc: use flake)
 .direnv/
-
-# Chippy compiled binaries
-bftest
-myprogram
-
-# Build artifacts
-*.o
-*.a
-*.so
-*.dylib
-*.tmp
-
-# Chippy temporary/cache files
-*.chp.tmp
-*.chh.tmp

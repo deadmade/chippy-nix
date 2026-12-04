@@ -3,8 +3,9 @@
 let
   lib = pkgs.lib;
   directives = builtins.filter (match: match != null) (
-    map (line: builtins.match "[ \t]*go[ \t]+([0-9]+\\.[0-9]+(\\.[0-9]+)?)[ \t\r]*(//.*)?" line)
-      (lib.splitString "\n" goMod)
+    map (line: builtins.match "[ \t]*go[ \t]+([0-9]+\\.[0-9]+(\\.[0-9]+)?)[ \t\r]*(//.*)?" line) (
+      lib.splitString "\n" goMod
+    )
   );
   requiredVersion =
     if builtins.length directives == 1 then

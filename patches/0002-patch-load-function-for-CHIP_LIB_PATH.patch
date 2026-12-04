@@ -1,3 +1,5 @@
+Make load() search CHIP_LIB_PATH through the path resolver from patch 0001.
+
 diff --git a/internal/builtins/load.go b/internal/builtins/load.go
 index 6a58e1b..a7c162c 100644
 --- a/internal/builtins/load.go

@@ -1,0 +1,7 @@
+#!/usr/bin/env chippy
+#
+# Smoke test: load() must find the standard library without CHIP_LIB_PATH set.
+
+load("libprint.chh");
+
+Println("Chippy Nix Package Test");
