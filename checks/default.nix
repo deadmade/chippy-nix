@@ -2,6 +2,7 @@
   pkgs,
   packages,
   module,
+  overlay,
 }:
 
 let
@@ -117,6 +118,33 @@ in
       (
         legacyConfig.environment.sessionVariables == config.environment.sessionVariables
         && installs legacyConfig packages.dfn-mounter
+      );
+
+  # A cross package set with the overlay must evaluate and take its build-time
+  # tools from the build platform. Evaluation only: nothing is cross-built.
+  cross-overlay =
+    let
+      cross = import pkgs.path {
+        localSystem = pkgs.stdenv.hostPlatform.system;
+        crossSystem = if pkgs.stdenv.hostPlatform.isAarch64 then "x86_64-linux" else "aarch64-linux";
+        overlays = [ overlay ];
+      };
+      # seq lets a cross evaluation error surface with its own message.
+      usesBuildTool =
+        tool: pkg:
+        builtins.seq pkg.drvPath (builtins.elem tool.outPath (map (p: p.outPath) pkg.nativeBuildInputs));
+    in
+    passIf "cross-overlay"
+      "Chippy packages must evaluate cross with the build platform's tools in nativeBuildInputs"
+      (
+        # The chippy that runs at build time is the native one.
+        cross.buildPackages.chippy.outPath == packages.chippy.outPath
+        && usesBuildTool cross.buildPackages.makeBinaryWrapper cross.chippy
+        && lib.all (usesBuildTool cross.buildPackages.chippy) [
+          cross.depthfinder
+          cross.dfn-mounter
+          cross.chippy-boxflinger
+        ]
       );
 
   # Build the remaining packages; the checks above already build chippy and

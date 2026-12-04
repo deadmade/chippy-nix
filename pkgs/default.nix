@@ -42,9 +42,10 @@ let
         meta
         postPatch
         ;
+      # buildPackages: the overlay's `final` isn't spliced, so cross builds need the build-platform tools named.
       nativeBuildInputs = [
-        final.chippy
-        final.makeWrapper
+        final.buildPackages.chippy
+        final.buildPackages.makeWrapper
       ];
       buildPhase = ''
         runHook preBuild
@@ -97,7 +98,7 @@ in
       ];
       subPackages = [ "cmd/chippy" ];
 
-      nativeBuildInputs = [ final.makeBinaryWrapper ];
+      nativeBuildInputs = [ final.buildPackages.makeBinaryWrapper ];
 
       # Install the standard library and docs. The wrapper puts the standard
       # library at the end of CHIP_LIB_PATH, so user paths still win.
@@ -140,7 +141,7 @@ in
     version = versionOf "boxflinger";
     src = inputs.boxflinger;
 
-    nativeBuildInputs = [ final.chippy ];
+    nativeBuildInputs = [ final.buildPackages.chippy ];
 
     buildPhase = ''
       runHook preBuild

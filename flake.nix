@@ -39,10 +39,9 @@
       packages = forEachLinuxSystem (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
-          # Apply only our overlay on top of nixpkgs, without re-evaluating
-          # the whole package set the way `pkgs.extend` would.
-          ours = lib.fix (ours: self.overlays.default (pkgs // ours) pkgs);
+          # A full package set with the overlay, so `buildPackages` has chippy too.
+          pkgs = nixpkgs.legacyPackages.${system}.appendOverlays [ self.overlays.default ];
+          ours = lib.getAttrs (builtins.attrNames (self.overlays.default pkgs pkgs)) pkgs;
         in
         ours // { default = ours.chippy; }
       );
@@ -76,6 +75,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
           packages = self.packages.${system};
           module = self.nixosModules.default;
+          overlay = self.overlays.default;
         }
       );
 

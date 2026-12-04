@@ -68,6 +68,8 @@ nix run github:deadmade/chippy-nix#depthfinder
 `overlays.default` adds the same packages to your nixpkgs instead, built with
 your nixpkgs. Chippy requires a recent Go: if your nixpkgs lacks the version
 Chippy's `go.mod` asks for, evaluation fails with the required version.
+To cross-compile, pass the overlay in `overlays`, not `crossOverlays`: the
+build runs `chippy` from the build platform's package set.
 
 ## NixOS module
 
