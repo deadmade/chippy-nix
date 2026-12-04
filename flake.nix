@@ -7,19 +7,19 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     chippy-src = {
-      url = "git+https://codeberg.org/ideumi/chippy?ref=refs/tags/V-1.1.7";
+      url = "git+https://github.com/ideumi/chippy?ref=refs/tags/V-1.1.7";
       flake = false;
     };
     boxflinger = {
-      url = "git+https://codeberg.org/ideumi/boxflinger?ref=refs/tags/V-1.0.13";
+      url = "git+https://github.com/ideumi/boxflinger?ref=refs/tags/V-1.0.13";
       flake = false;
     };
     depthfinder-src = {
-      url = "git+https://codeberg.org/ideumi/depthfinder?ref=refs/tags/V-1.0.16";
+      url = "git+https://github.com/ideumi/depthfinder?ref=refs/tags/V-1.0.16";
       flake = false;
     };
     dfn-mounter-src = {
-      url = "git+https://codeberg.org/ideumi/dfn-mounter?ref=refs/tags/V-1.0.7";
+      url = "git+https://github.com/ideumi/dfn-mounter?ref=refs/tags/V-1.0.7";
       flake = false;
     };
   };

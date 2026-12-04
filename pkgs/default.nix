@@ -115,7 +115,7 @@ in
           It focuses on a small, modular, understandable runtime for scripting and
           tooling that would be awkward to build and maintain in shell.
         '';
-        homepage = "https://codeberg.org/ideumi/chippy";
+        homepage = "https://github.com/ideumi/chippy";
         license = lib.licenses.bsd2;
         mainProgram = "chippy";
         platforms = lib.platforms.linux;
@@ -130,7 +130,7 @@ in
 
     meta = {
       description = "Vim and Neovim syntax highlighting for Chippy";
-      homepage = "https://codeberg.org/ideumi/chippy";
+      homepage = "https://github.com/ideumi/chippy";
       license = lib.licenses.bsd2;
       platforms = lib.platforms.all;
     };
@@ -163,7 +163,7 @@ in
         including text input, menus, lists, radio buttons, checkboxes, sliders,
         progress bars, and layout management.
       '';
-      homepage = "https://codeberg.org/ideumi/boxflinger";
+      homepage = "https://github.com/ideumi/boxflinger";
       license = lib.licenses.bsd2;
       platforms = lib.platforms.linux;
     };
@@ -182,7 +182,7 @@ in
         interactive search/sort, color-coded file types, and customisable file
         associations.
       '';
-      homepage = "https://codeberg.org/ideumi/depthfinder";
+      homepage = "https://github.com/ideumi/depthfinder";
       license = lib.licenses.bsd2;
       mainProgram = "dfn";
       platforms = lib.platforms.linux;
@@ -212,7 +212,7 @@ in
         device/partition overview, mount/unmount, LUKS unlocking, LVM support, and
         device eject/power-off.
       '';
-      homepage = "https://codeberg.org/ideumi/dfn-mounter";
+      homepage = "https://github.com/ideumi/dfn-mounter";
       license = lib.licenses.bsd2;
       mainProgram = "dfn-mounter";
       platforms = lib.platforms.linux;

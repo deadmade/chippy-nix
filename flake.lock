@@ -9,12 +9,12 @@
         "rev": "12aa49eb11586ddf5319fe8cf0eba16af92724c4",
         "revCount": 82,
         "type": "git",
-        "url": "https://codeberg.org/ideumi/boxflinger"
+        "url": "https://github.com/ideumi/boxflinger"
       },
       "original": {
         "ref": "refs/tags/V-1.0.13",
         "type": "git",
-        "url": "https://codeberg.org/ideumi/boxflinger"
+        "url": "https://github.com/ideumi/boxflinger"
       }
     },
     "chippy-src": {
@@ -26,12 +26,12 @@
         "rev": "86a0e17be14e8b59b430b8ebca9327154ea4ef63",
         "revCount": 389,
         "type": "git",
-        "url": "https://codeberg.org/ideumi/chippy"
+        "url": "https://github.com/ideumi/chippy"
       },
       "original": {
         "ref": "refs/tags/V-1.1.7",
         "type": "git",
-        "url": "https://codeberg.org/ideumi/chippy"
+        "url": "https://github.com/ideumi/chippy"
       }
     },
     "depthfinder-src": {
@@ -43,12 +43,12 @@
         "rev": "dbed46000d4beb54de78124c5cc88ed8b5fd4f96",
         "revCount": 93,
         "type": "git",
-        "url": "https://codeberg.org/ideumi/depthfinder"
+        "url": "https://github.com/ideumi/depthfinder"
       },
       "original": {
         "ref": "refs/tags/V-1.0.16",
         "type": "git",
-        "url": "https://codeberg.org/ideumi/depthfinder"
+        "url": "https://github.com/ideumi/depthfinder"
       }
     },
     "dfn-mounter-src": {
@@ -60,12 +60,12 @@
         "rev": "95a91285997c8fcb7059aa250700c1d4a8832895",
         "revCount": 36,
         "type": "git",
-        "url": "https://codeberg.org/ideumi/dfn-mounter"
+        "url": "https://github.com/ideumi/dfn-mounter"
       },
       "original": {
         "ref": "refs/tags/V-1.0.7",
         "type": "git",
-        "url": "https://codeberg.org/ideumi/dfn-mounter"
+        "url": "https://github.com/ideumi/dfn-mounter"
       }
     },
     "nixpkgs": {

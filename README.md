@@ -1,6 +1,6 @@
 # chippy-nix
 
-Nix flake packaging for [Chippy](https://codeberg.org/ideumi/chippy), the `chippy` interpreter, its standard library, and related tooling.
+Nix flake packaging for [Chippy](https://github.com/ideumi/chippy), the `chippy` interpreter, its standard library, and related tooling.
 
 ## Packages
 

@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Bump a Codeberg flake input to its latest release tag.
+# Bump a GitHub flake input to its latest release tag.
 #
 # The tag in the input URL is the only place a version is written down;
 # pkgs/default.nix reads the version back from flake.lock.
 set -euo pipefail
 
-CODEBERG_OWNER="ideumi"
+GITHUB_OWNER="ideumi"
 FLAKE_NIX="flake.nix"
 FLAKE_LOCK="flake.lock"
 
 CI=false
 ONLY_CHECK=false
-CODEBERG_REPO=""
+GITHUB_REPO=""
 FLAKE_INPUT=""
 
 usage() {
-  echo "Usage: ${0##*/} --repo <codeberg-repo> --input <flake-input> [--ci] [--only-check]" >&2
+  echo "Usage: ${0##*/} --repo <github-repo> --input <flake-input> [--ci] [--only-check]" >&2
   exit 2
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --repo) CODEBERG_REPO="${2:-}"; shift 2 ;;
+    --repo) GITHUB_REPO="${2:-}"; shift 2 ;;
     --input) FLAKE_INPUT="${2:-}"; shift 2 ;;
     --ci) CI=true; shift ;;
     --only-check) ONLY_CHECK=true; shift ;;
@@ -29,12 +29,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ -z "$CODEBERG_REPO" ] || [ -z "$FLAKE_INPUT" ]; then
+if [ -z "$GITHUB_REPO" ] || [ -z "$FLAKE_INPUT" ]; then
   usage
 fi
 
-BASE_URL="git+https://codeberg.org/${CODEBERG_OWNER}/${CODEBERG_REPO}"
-API="https://codeberg.org/api/v1/repos/${CODEBERG_OWNER}/${CODEBERG_REPO}"
+BASE_URL="git+https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}"
+API="https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}"
 
 set_output() {
   if $CI; then echo "$1=$2" >> "$GITHUB_OUTPUT"; fi
@@ -49,7 +49,7 @@ skip() {
 }
 
 # Echo the response body only if it is valid JSON, otherwise echo the fallback.
-# curl -f already rejects HTTP >=400, but Codeberg can also answer 200 with a
+# curl -f already rejects HTTP >=400, but GitHub can also answer 200 with a
 # non-JSON body (maintenance / anti-bot page).
 fetch_json() {
   local url="$1" fallback="$2" body
@@ -71,17 +71,17 @@ LATEST_TAG=$(fetch_json "${API}/releases/latest" '{}' | jq -r '.tag_name // empt
 
 # Fall back to tags if no releases exist
 if [ -z "$LATEST_TAG" ]; then
-  LATEST_TAG=$(fetch_json "${API}/tags?limit=1" '[]' | jq -r '.[0].name // empty')
+  LATEST_TAG=$(fetch_json "${API}/tags?per_page=1" '[]' | jq -r '.[0].name // empty')
 fi
 
 if [ -z "$LATEST_TAG" ]; then
-  skip "Could not determine latest version for ${CODEBERG_REPO}"
+  skip "Could not determine latest version for ${GITHUB_REPO}"
 fi
 
 # The tag is interpolated into a sed expression and a flake URL below, so
 # refuse anything outside a conservative character set.
 if ! printf '%s' "$LATEST_TAG" | grep -qE '^[A-Za-z0-9._-]+$'; then
-  skip "Refusing suspicious tag for ${CODEBERG_REPO}: ${LATEST_TAG}"
+  skip "Refusing suspicious tag for ${GITHUB_REPO}: ${LATEST_TAG}"
 fi
 
 CURRENT_TAG=$(jq -r --arg input "$FLAKE_INPUT" \
@@ -119,6 +119,6 @@ fi
 nix flake update "$FLAKE_INPUT"
 
 set_output should_update true
-set_output commit_message "chore: update ${CODEBERG_REPO} to ${LATEST_VERSION}"
+set_output commit_message "chore: update ${GITHUB_REPO} to ${LATEST_VERSION}"
 
-echo "Updated ${CODEBERG_REPO} to ${LATEST_VERSION}"
+echo "Updated ${GITHUB_REPO} to ${LATEST_VERSION}"
