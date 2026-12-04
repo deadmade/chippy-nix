@@ -1,7 +1,7 @@
 ---
 flow: fix
-phase: finish
-now: Waiting for you: pick how the branch ends.
+phase: done
+now: "Done: kept on master. Push it yourself, then close issue #7 by hand."
 ---
 
 # Chippy 1.1.7 patch 0002: flow
