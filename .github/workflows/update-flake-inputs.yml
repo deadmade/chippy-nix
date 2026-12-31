@@ -69,16 +69,39 @@ jobs:
         env:
           BASE_MSG: ${{ steps.update.outputs.commit_message }}
         run: |
+          set -o pipefail
           msg="$BASE_MSG"
-          # Upstream regularly raises the `go` directive in go.mod. The pinned
-          # nixpkgs may lack a compatible toolchain even after selecting the
-          # versioned Go package, so refresh nixpkgs once and retry.
-          if ! nix flake check -L; then
-            echo "::warning::Build failed - refreshing nixpkgs for Go toolchain drift and retrying"
-            nix flake update nixpkgs
-            nix flake check -L
-            msg="${msg}"$'\n\n'"Refresh nixpkgs to satisfy the upstream Go toolchain requirement."
-          fi
+          log="$RUNNER_TEMP/check.log"
+
+          # If the build failed only because `vendorHash` is stale, replace it
+          # with the hash Nix computed. Go still verifies modules against go.sum.
+          update_vendor_hash() {
+            local old new
+            old=$(sed -nE 's/.*vendorHash = "(sha256-[^"]+)".*/\1/p' pkgs/default.nix)
+            new=$(grep -A1 -F "specified: $old" "$log" \
+              | sed -nE 's|.*got: +(sha256-[A-Za-z0-9+/]{43}=).*|\1|p' | head -n1)
+            [ -n "$new" ] && sed -i "s|$old|$new|" pkgs/default.nix
+          }
+
+          # Upstream regularly raises the `go` directive in go.mod (the pinned
+          # nixpkgs may lack that toolchain) and changes go.sum (stale
+          # `vendorHash`). Repair each at most once, then give up.
+          hash_updated=false
+          nixpkgs_refreshed=false
+          until nix flake check -L 2>&1 | tee "$log"; do
+            if ! $hash_updated && update_vendor_hash; then
+              echo "::warning::vendorHash was stale - updated it and retrying"
+              hash_updated=true
+              msg="${msg}"$'\n\n'"Update vendorHash for the changed Go modules."
+            elif ! $nixpkgs_refreshed; then
+              echo "::warning::Build failed - refreshing nixpkgs for Go toolchain drift and retrying"
+              nix flake update nixpkgs
+              nixpkgs_refreshed=true
+              msg="${msg}"$'\n\n'"Refresh nixpkgs to satisfy the upstream Go toolchain requirement."
+            else
+              exit 1
+            fi
+          done
           {
             echo "commit_message<<COMMIT_MSG_EOF"
             echo "$msg"
@@ -91,7 +114,7 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "${{ steps.build.outputs.commit_message }}"
-          file_pattern: flake.nix flake.lock
+          file_pattern: flake.nix flake.lock pkgs/default.nix
 
       # An input that failed for a while and then started working again used to
       # leave its ticket open forever. Close it as soon as the bump lands.
@@ -146,7 +169,8 @@ jobs:
           Another common cause is a stale patch in `patches/`: upstream
           restructured a file the series touches, so `patchPhase` rejects hunks.
           Regenerate the affected patches against the new tag from a real upstream
-          checkout, and refresh `vendorHash` in `pkgs/default.nix` if `go.sum` changed.
+          checkout. If you bump by hand and `go.sum` changed, also set `vendorHash`
+          in `pkgs/default.nix` to the hash Nix reports.
           EOF
           )
           elif [ "$COMMIT_OUTCOME" = "failure" ]; then

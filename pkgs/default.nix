@@ -90,7 +90,7 @@ in
           --replace-fail '"/usr/share/doc/chippy"' "\"$out/share/doc/chippy\""
       '';
 
-      vendorHash = "sha256-ahScY7vHz6ArYu6tPybQBw8i53mRfaKzJpvMxNFm2DE=";
+      vendorHash = "sha256-DhRhAqmftICxiJ8GK7xtic2oj7PQuFIHXBSe71wJeO0=";
       proxyVendor = true;
       excludedPackages = [
         "thirdparty/uax29/internal/gen"

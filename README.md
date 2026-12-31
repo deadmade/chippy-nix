@@ -133,6 +133,7 @@ A nightly workflow (`.github/workflows/update-flake-inputs.yml`) does this
 automatically and opens an issue when a bump fails. The usual causes:
 
 - **A patch no longer applies.** Regenerate it against a checkout of the new tag.
-- **`vendorHash` changed.** Set it to the hash Nix reports in `pkgs/default.nix`.
+- **`vendorHash` changed.** The workflow updates it itself. When bumping by
+  hand, set it to the hash Nix reports in `pkgs/default.nix`.
 - **Go is too old.** The workflow already retries with a refreshed nixpkgs; if
   that still fails, wait for nixpkgs to ship the required Go.
