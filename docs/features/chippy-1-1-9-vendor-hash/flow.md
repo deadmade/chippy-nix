@@ -1,7 +1,7 @@
 ---
 flow: fix
-phase: finish
-now: "Waiting for you: pick how the branch ends."
+phase: done
+now: "Done: kept on master; push it to close issue #9."
 ---
 
 # Chippy 1.1.9 vendorHash: flow
