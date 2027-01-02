@@ -19,7 +19,7 @@
       flake = false;
     };
     dfn-mounter-src = {
-      url = "git+https://github.com/ideumi/dfn-mounter?ref=refs/tags/V-1.0.7";
+      url = "git+https://github.com/ideumi/dfn-mounter?ref=refs/tags/V-1.0.8";
       flake = false;
     };
   };

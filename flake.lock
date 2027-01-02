@@ -54,16 +54,16 @@
     "dfn-mounter-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1792911849,
-        "narHash": "sha256-V0fFAEOCRPklbhNkMVqxfeO39EykxcpFl59RE5p+shI=",
-        "ref": "refs/tags/V-1.0.7",
-        "rev": "95a91285997c8fcb7059aa250700c1d4a8832895",
-        "revCount": 36,
+        "lastModified": 1798886105,
+        "narHash": "sha256-VEG81glqLCTKOdQyTQkPFGaRooQ499YkCBB+dGmdys0=",
+        "ref": "refs/tags/V-1.0.8",
+        "rev": "ff15c982848b4041563654901c25e5e5f5e8b5f7",
+        "revCount": 43,
         "type": "git",
         "url": "https://github.com/ideumi/dfn-mounter"
       },
       "original": {
-        "ref": "refs/tags/V-1.0.7",
+        "ref": "refs/tags/V-1.0.8",
         "type": "git",
         "url": "https://github.com/ideumi/dfn-mounter"
       }
