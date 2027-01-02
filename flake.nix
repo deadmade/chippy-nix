@@ -11,7 +11,7 @@
       flake = false;
     };
     boxflinger = {
-      url = "git+https://github.com/ideumi/boxflinger?ref=refs/tags/V-1.0.13";
+      url = "git+https://github.com/ideumi/boxflinger?ref=refs/tags/V-1.0.14";
       flake = false;
     };
     depthfinder-src = {

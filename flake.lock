@@ -3,16 +3,16 @@
     "boxflinger": {
       "flake": false,
       "locked": {
-        "lastModified": 1788463378,
-        "narHash": "sha256-QI3YWzZsZInku+5Xv5aHJXF2MjWqG+kFaH2xeyDjg9A=",
-        "ref": "refs/tags/V-1.0.13",
-        "rev": "12aa49eb11586ddf5319fe8cf0eba16af92724c4",
-        "revCount": 82,
+        "lastModified": 1798883766,
+        "narHash": "sha256-N2jV40psr8z+bvH4ant4q/4tyfyMQ2tJ0Io1DChauk8=",
+        "ref": "refs/tags/V-1.0.14",
+        "rev": "ebf45091a62e5e88fa16372f4f0c92374cd0b274",
+        "revCount": 87,
         "type": "git",
         "url": "https://github.com/ideumi/boxflinger"
       },
       "original": {
-        "ref": "refs/tags/V-1.0.13",
+        "ref": "refs/tags/V-1.0.14",
         "type": "git",
         "url": "https://github.com/ideumi/boxflinger"
       }
