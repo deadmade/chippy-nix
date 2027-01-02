@@ -15,7 +15,7 @@
       flake = false;
     };
     depthfinder-src = {
-      url = "git+https://github.com/ideumi/depthfinder?ref=refs/tags/V-1.0.16";
+      url = "git+https://github.com/ideumi/depthfinder?ref=refs/tags/V-1.0.17";
       flake = false;
     };
     dfn-mounter-src = {

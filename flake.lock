@@ -37,16 +37,16 @@
     "depthfinder-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1789282703,
-        "narHash": "sha256-nKLtnWtLjWD39tIok0X0l0jZ00t87vNT9TRvisuMSdE=",
-        "ref": "refs/tags/V-1.0.16",
-        "rev": "dbed46000d4beb54de78124c5cc88ed8b5fd4f96",
-        "revCount": 93,
+        "lastModified": 1798885202,
+        "narHash": "sha256-bzd2KVhdZMHOSpihw1fy+x9TojTS+o/FVz/MjxdMLow=",
+        "ref": "refs/tags/V-1.0.17",
+        "rev": "d75157b29da021bb3d9d424a5cb81ff6a798a8fc",
+        "revCount": 100,
         "type": "git",
         "url": "https://github.com/ideumi/depthfinder"
       },
       "original": {
-        "ref": "refs/tags/V-1.0.16",
+        "ref": "refs/tags/V-1.0.17",
         "type": "git",
         "url": "https://github.com/ideumi/depthfinder"
       }
